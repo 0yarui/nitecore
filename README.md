@@ -1,6 +1,6 @@
 # nitecore
 
-A truly private nightcore maker. Turn any song into nightcore in your browser.
+The definitive nightcore maker. Turn any song into nightcore in your browser.
 
 Live site: https://nitecore.pages.dev
 

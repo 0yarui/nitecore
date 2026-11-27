@@ -232,24 +232,11 @@ footer{padding:20px 16px 28px;text-align:center;color:var(--muted);font-size:.85
 @media (prefers-reduced-motion:reduce){
   .adv,.adv.open,.adv>.advin,.adv.open>.advin,.advbtn .ic{transition:none!important}
 }
+.enter{animation:none!important}
 .made{display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:6px}
 .made .heart{width:14px;height:14px;display:inline-block;color:var(--fg)}
 
 a.iconbtn{text-decoration:none}
-/* ---- letter reveal and view changes ---- */
-.fx .w{display:inline-block;white-space:nowrap}
-.fx .c{display:inline-block;opacity:0}
-@keyframes charin{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
-.reveal .fx .c{animation:charin .6s cubic-bezier(.2,.7,.2,1) both;animation-delay:var(--d,0ms)}
-#home.reveal .stage{animation:rise .7s cubic-bezier(.2,.7,.2,1) .25s both}
-#home.leaving,#about.leaving{opacity:0;transform:translateY(-8px);transition:opacity .22s ease,transform .22s ease}
-/* Reduced motion: no movement at all, but the text still appears letter by letter as a soft fade. */
-@keyframes charfade{from{opacity:0}to{opacity:1}}
-@media (prefers-reduced-motion:reduce){
-  .reveal .fx .c{animation:charfade .5s ease both;animation-delay:var(--d,0ms)}
-  #home.reveal .stage{animation:fade .5s ease .25s both}
-  #home.leaving,#about.leaving{transform:none;transition:opacity .2s ease}
-}
 </style>
 </head>
 <body>
@@ -281,7 +268,7 @@ a.iconbtn{text-decoration:none}
 
     <div id="home">
     <h1>nitecore</h1>
-    <p class="sub">A truly private nightcore maker</p>
+    <p class="sub">The definitive nightcore maker</p>
 
     <div id="stage" class="stage">
     <div id="dropPanel" class="panel">
@@ -35867,30 +35854,6 @@ el.again.addEventListener('click', async () => {
   await swap(el.studio, el.dropPanel);
   el.drop.focus({ preventScroll: true });
 });
-/* Letter-by-letter reveal. Each text is split into words (so lines never break mid-word) and letters; a hidden plain copy stays
-   for screen readers. Delays are spread so a view always finishes revealing in about a second, however long the text is. */
-function prepReveal(nodes) {
-  let total = 0;
-  const jobs = nodes.map(n => { const t = n.textContent.replace(/\s+/g, ' ').trim(); total += t.length; return [n, t]; });
-  const step = Math.min(14, 900 / Math.max(total, 1));
-  let k = 0;
-  for (const [n, t] of jobs) {
-    n.textContent = '';
-    const plain = document.createElement('span'); plain.className = 'sr'; plain.textContent = t;
-    const fx = document.createElement('span'); fx.className = 'fx'; fx.setAttribute('aria-hidden', 'true');
-    t.split(' ').forEach((word, wi, arr) => {
-      const w = document.createElement('span'); w.className = 'w';
-      for (const ch of word) {
-        const c = document.createElement('span'); c.className = 'c'; c.textContent = ch;
-        c.style.setProperty('--d', Math.round(k++ * step) + 'ms');
-        w.appendChild(c);
-      }
-      fx.appendChild(w);
-      if (wi < arr.length - 1) { fx.appendChild(document.createTextNode(' ')); k++; }
-    });
-    n.append(plain, fx);
-  }
-}
 /* The dashed outline is drawn by hand so all four corners look identical and the dashes close perfectly:
    each straight side gets a whole number of dashes fitted to its length, and each corner is one short curved stroke. */
 const dashSvg = el.drop.querySelector('.dash');
@@ -35923,30 +35886,18 @@ function fitDash() {
 }
 if (window.ResizeObserver) new ResizeObserver(fitDash).observe(el.drop);
 fitDash();
-prepReveal([...el.about.querySelectorAll('p')]);
-prepReveal([document.querySelector('h1'), document.querySelector('.sub')]);
-function reveal(view) {
-  view.classList.remove('reveal'); void view.offsetWidth; view.classList.add('reveal');
-}
-
-/* "about" and the wordmark switch views in place (no page navigation): the current view fades out, the new one reveals. */
-let viewBusy = false, curView = 'home';
-async function showView(v) {
-  if (v === curView || viewBusy) return;
-  viewBusy = true;
+/* "about" and the wordmark switch views in place (no page navigation), instantly and without animation. */
+let curView = 'home';
+function showView(v) {
+  if (v === curView) return;
   const about = v === 'about';
   if (about && playing) pause();
-  const from = about ? el.home : el.about, to = about ? el.about : el.home;
+  el.home.hidden = about;
+  el.about.hidden = !about;
   el.aboutBtn.classList.toggle('active', about);
   if (about) el.aboutBtn.setAttribute('aria-current', 'page'); else el.aboutBtn.removeAttribute('aria-current');
-  from.classList.add('leaving');
-  await wait(220);
-  from.hidden = true; from.classList.remove('leaving');
-  to.hidden = false;
   window.scrollTo(0, 0);
-  reveal(to);
   curView = v;
-  viewBusy = false;
 }
 el.aboutBtn.addEventListener('click', () => showView('about'));
 el.brand.addEventListener('click', () => showView('home'));
@@ -35959,7 +35910,6 @@ el.brand.addEventListener('click', () => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !el.about.hidden) showView('home'); });
 updateLabels();
-reveal(el.home);
 })();
 
 </script>
