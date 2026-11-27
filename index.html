@@ -73,7 +73,7 @@ header{display:flex;align-items:center;gap:16px;padding:18px 22px}
 }
 @media (hover:hover){.brand:hover{transform:scale(1.04)}}
 @keyframes bump{0%{transform:scale(1)}45%{transform:scale(1.05)}100%{transform:scale(1)}}
-.brand.bump{animation:bump .45s cubic-bezier(.22,1,.36,1)}
+@media (hover:none){.brand.bump{animation:bump .45s cubic-bezier(.22,1,.36,1)}}
 .brand span{display:inline-block}
 @keyframes hop{0%,100%{transform:translateY(0)}38%{transform:translateY(-3px)}68%{transform:translateY(.6px)}}
 .brand.wave span{animation:hop .6s cubic-bezier(.3,.7,.4,1) calc(var(--i) * 40ms) both}
@@ -233,6 +233,10 @@ footer{padding:20px 16px 28px;text-align:center;color:var(--muted);font-size:.85
   .adv,.adv.open,.adv>.advin,.adv.open>.advin,.advbtn .ic{transition:none!important}
 }
 .enter{animation:none!important}
+@keyframes vin{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+@keyframes vinfade{from{opacity:0}to{opacity:1}}
+.vin{animation:vin .16s cubic-bezier(.2,.7,.2,1) both}
+@media (prefers-reduced-motion:reduce){.vin{animation:vinfade .16s ease both}}
 .made{display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:6px}
 .made .heart{width:14px;height:14px;display:inline-block;color:var(--fg)}
 
@@ -35886,17 +35890,20 @@ function fitDash() {
 }
 if (window.ResizeObserver) new ResizeObserver(fitDash).observe(el.drop);
 fitDash();
-/* "about" and the wordmark switch views in place (no page navigation), instantly and without animation. */
+/* "about" and the wordmark switch views in place (no page navigation), with a very quick ease-in. */
 let curView = 'home';
 function showView(v) {
   if (v === curView) return;
-  const about = v === 'about';
+  const about = v === 'about', to = about ? el.about : el.home;
   if (about && playing) pause();
   el.home.hidden = about;
   el.about.hidden = !about;
   el.aboutBtn.classList.toggle('active', about);
   if (about) el.aboutBtn.setAttribute('aria-current', 'page'); else el.aboutBtn.removeAttribute('aria-current');
   window.scrollTo(0, 0);
+  /* The new view shows immediately (nothing waits); it just eases in over 160 ms. */
+  to.classList.remove('vin'); void to.offsetWidth; to.classList.add('vin');
+  setTimeout(() => to.classList.remove('vin'), 260);
   curView = v;
 }
 el.aboutBtn.addEventListener('click', () => showView('about'));
@@ -35904,7 +35911,8 @@ el.brand.addEventListener('click', () => showView('home'));
 /* The wordmark grows very slightly on hover (CSS) and does one soft pulse when tapped/clicked; the letters never move. */
 let bumpT = 0;
 el.brand.addEventListener('click', () => {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  /* Only on touch screens: with a mouse the hover growth is already there, and restarting from the normal size looked like a jump. */
+  if (window.matchMedia('(hover: hover)').matches || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   el.brand.classList.remove('bump'); void el.brand.offsetWidth; el.brand.classList.add('bump');
   clearTimeout(bumpT); bumpT = setTimeout(() => el.brand.classList.remove('bump'), 500);
 });
